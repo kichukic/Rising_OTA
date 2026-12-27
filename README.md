@@ -13,14 +13,14 @@ Official RisingOS 9 (Android 17 / SDK 37) OTA Update Repository.
 
 | Item | Details |
 | :--- | :--- |
-| **Filename** | `RisingOS-9-261105-0908-GAPPS-COMMUNITY-haydn-ota.zip` |
-| **Build Date** | 2026-11-05 |
+| **Filename** | `RisingOS-9-261110-1851-GAPPS-COMMUNITY-haydn-battery_sauce-ota.zip` |
+| **Build Date** | 2026-11-10 |
 | **Build Type** | Authentic `user` build (`ro.debuggable=0`, release-keys) |
 | **Android Version** | 17 (SDK 37) / LineageOS 24.0 base |
-| **Size** | 3.36 GB (3,612,691,311 bytes) |
-| **MD5** | `0579d8b972215df33f5493d85df2b412` |
-| **SHA256** | `51c1132d05fa1219fde43d9180c565011ab14ac92e367b5ca0b7693a7d2a9fcb` |
-| **Download** | [SourceForge Release](https://downloads.sourceforge.net/project/rising-unofficial/RisingOS-9-261105-0908-GAPPS-COMMUNITY-haydn-ota.zip) |
+| **Size** | 3.6 GB (3,613,147,774 bytes) |
+| **MD5** | `0d29aea40dfe1f38d10a6930507670f8` |
+| **SHA256** | `bb39998068451a34cb012062cb51511371c498244cf523e03a950ade185f396a` |
+| **Download** | [SourceForge Release](https://downloads.sourceforge.net/project/rising-unofficial/RisingOS/haydn/RisingOS-9-261110-1851-GAPPS-COMMUNITY-haydn-battery_sauce-ota.zip) |
 
 ---
 
