@@ -26,7 +26,7 @@ sudo apt update && sudo apt install -y \
     bc bison build-essential ccache curl flex g++-multilib gcc-multilib git git-lfs \
     gnupg gperf imagemagick lib32readline-dev lib32z1-dev libelf-dev liblz4-tool \
     libncurses6 libncurses-dev libsdl1.2-dev libssl-dev libxml2 libxml2-utils lzop \
-    pngcrush rsync schedtool squashfs-tools xsltproc zip zlib1g-dev python3 \
+    pngcrush rsync schedtool squashfs-tools unzip xsltproc zip zlib1g-dev python3 \
     python-is-python3 openjdk-21-jdk tmux byobu tree htop
 ```
 
@@ -295,10 +295,10 @@ To eliminate manual monitoring and ensure artifacts are uploaded and synced imme
 1. **Live Progress Polling:** Polls `soong_ui` / `ninja` and captures live output from tmux session `rising:0` every 30 seconds.
 2. **Failure Resilience:** Does not fail on momentary network disconnection (requires 5 consecutive failed checks ~2.5 mins).
 3. **Dual Rsync Pipeline (Upon Build Success):**
-   * **SourceForge:** Triggers high-speed rsync directly from the server's gigabit uplink to `kichukic@frs.sourceforge.net:/home/frs/project/rising-unofficial/`.
+   * **SourceForge:** Triggers high-speed rsync directly from the server's gigabit uplink to `kichukic@frs.sourceforge.net:/home/frs/project/rising-unofficial/RisingOS/haydn/`.
    * **Laptop:** Pulls the signed OTA `.zip` and `boot.img` down to `/home/hijack/Downloads/RisingOS_haydn/`.
 4. **Automated Metadata & GitHub Push:**
-   * Computes SHA-256 and MD5 checksums and file sizes.
+   * Computes SHA-256 and MD5 checksums and file sizes, and reads the build date from inside the zip (needs `unzip` on the server).
    * Updates `haydn.json`, `GAPPS/haydn.json`, and `device/GAPPS/haydn.json`.
    * Pushes the commit to `kichukic/Rising_OTA` on GitHub.
 
@@ -314,6 +314,8 @@ MONITOR_LOG="${DOWNLOAD_DIR}/monitor.log"
 SERVER="waffle"
 REMOTE_BUILD_DIR="/serverhive/hijacku/RisingOS"
 REMOTE_LOG="/serverhive/hijacku/build.log"
+# Folder inside the rising-unofficial SourceForge project (used for upload and OTA link)
+SF_DIR="RisingOS/haydn"
 START_TIME=$(date +%s)
 
 mkdir -p "$DOWNLOAD_DIR"
@@ -365,13 +367,19 @@ while true; do
                 REMOTE_SIZE=$(ssh "$SERVER" "stat -c%s $REMOTE_ZIP")
                 REMOTE_MD5=$(ssh "$SERVER" "md5sum $REMOTE_ZIP | awk '{print \$1}'")
                 REMOTE_SHA256=$(ssh "$SERVER" "sha256sum $REMOTE_ZIP | awk '{print \$1}'")
-                UNIX_TIME=$(date +%s)
+                # Build date from inside the zip: the updater compares it with the phone's own build date
+                UNIX_TIME=$(ssh "$SERVER" "unzip -p $REMOTE_ZIP META-INF/com/android/metadata" | sed -n 's/^post-timestamp=\([0-9]\{10\}\)$/\1/p')
+                if [ -z "$UNIX_TIME" ]; then
+                    echo "[$TIMESTAMP] ERROR: Could not read the build date from $ZIP_NAME. Nothing uploaded." | tee -a "$MONITOR_LOG"
+                    echo "FAILED: No build date in $ZIP_NAME" > "${DOWNLOAD_DIR}/BUILD_FAILED"
+                    exit 1
+                fi
 
                 echo "[$TIMESTAMP] New Build Detected: $ZIP_NAME ($REMOTE_SIZE bytes)" | tee -a "$MONITOR_LOG"
 
                 # 1. Dual-Rsync Pipeline: Upload directly to SourceForge from server
                 echo "[$TIMESTAMP] Uploading zips and boot.img to SourceForge..." | tee -a "$MONITOR_LOG"
-                ssh "$SERVER" "rsync -avP --stats ${REMOTE_BUILD_DIR}/out/target/product/haydn/RisingOS-*-ota.zip ${REMOTE_BUILD_DIR}/out/target/product/haydn/boot.img kichukic@frs.sourceforge.net:/home/frs/project/rising-unofficial/" | tee -a "$MONITOR_LOG" || true
+                ssh "$SERVER" "rsync -avP --stats ${REMOTE_BUILD_DIR}/out/target/product/haydn/RisingOS-*-ota.zip ${REMOTE_BUILD_DIR}/out/target/product/haydn/boot.img kichukic@frs.sourceforge.net:/home/frs/project/rising-unofficial/${SF_DIR}/" | tee -a "$MONITOR_LOG" || true
 
                 # 2. Update Rising_OTA JSON metadata and push to GitHub
                 echo "[$TIMESTAMP] Updating Rising_OTA metadata and pushing to GitHub..." | tee -a "$MONITOR_LOG"
@@ -384,8 +392,8 @@ with open(json_path, "r") as f:
 
 for item in data.get("response", []):
     item["filename"] = "${ZIP_NAME}"
-    item["download"] = "https://downloads.sourceforge.net/project/rising-unofficial/${ZIP_NAME}"
-    item["url"] = "https://downloads.sourceforge.net/project/rising-unofficial/${ZIP_NAME}"
+    item["download"] = "https://downloads.sourceforge.net/project/rising-unofficial/${SF_DIR}/${ZIP_NAME}"
+    item["url"] = "https://downloads.sourceforge.net/project/rising-unofficial/${SF_DIR}/${ZIP_NAME}"
     item["timestamp"] = int("${UNIX_TIME}")
     item["datetime"] = int("${UNIX_TIME}")
     item["md5"] = "${REMOTE_MD5}"
