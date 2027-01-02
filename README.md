@@ -112,6 +112,6 @@ Official RisingOS 9 (Android 17 / SDK 37) OTA Update Repository.
 - **Flashing Guide:** [`FLASHING.md`](FLASHING.md)
 - **Raw Changelog:** [`changelogs/haydn.txt`](changelogs/haydn.txt)
 - **OTA Metadata:** [`haydn.json`](haydn.json)
-- **Downloads:** [SourceForge Releases](https://sourceforge.net/project/rising-unofficial/)
+- **Downloads:** [SourceForge Releases](https://sourceforge.net/projects/rising-unofficial/)
 - **Support Group:** [@HI_JACK_U](https://t.me/HI_JACK_U)
 
